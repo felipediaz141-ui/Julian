@@ -1,0 +1,2333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard SIFP Santander 2026</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  >
+  <style>
+    :root {
+      --bg: #07111f;
+      --bg-soft: #0e1d31;
+      --panel: rgba(14, 29, 49, 0.88);
+      --panel-strong: #132741;
+      --line: rgba(255, 255, 255, 0.08);
+      --text: #ecf3ff;
+      --muted: #97a9c6;
+      --accent: #3ecf8e;
+      --accent-2: #26b3ff;
+      --accent-3: #ffb648;
+      --accent-4: #ff7a59;
+      --danger: #ff6c82;
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
+      --radius-xl: 28px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --font-display: "Aptos Display", "Trebuchet MS", "Gill Sans", sans-serif;
+      --font-body: "Aptos", "Segoe UI", "Helvetica Neue", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-body);
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(38, 179, 255, 0.22), transparent 26%),
+        radial-gradient(circle at 85% 12%, rgba(62, 207, 142, 0.18), transparent 22%),
+        linear-gradient(135deg, #06101b 0%, #0a1727 45%, #07111f 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.45));
+    }
+
+    .dashboard-shell {
+      width: min(1480px, calc(100% - 32px));
+      margin: 28px auto 40px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero {
+      position: relative;
+      overflow: visible;
+      z-index: 40;
+      padding: 34px 34px 26px;
+      border: 1px solid var(--line);
+      border-radius: 34px;
+      background:
+        linear-gradient(135deg, rgba(19, 39, 65, 0.96), rgba(8, 19, 34, 0.92)),
+        rgba(10, 18, 32, 0.9);
+      box-shadow: var(--shadow);
+      animation: rise 0.8s ease both;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -120px;
+      top: -120px;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(62, 207, 142, 0.26), transparent 68%);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.9fr;
+      gap: 24px;
+      align-items: end;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #d6e6ff;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      margin: 0 0 12px;
+      max-width: 860px;
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 860px;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.7;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+      align-items: flex-start;
+    }
+
+    .meta-pill {
+      min-width: 170px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+    }
+
+    .meta-pill span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.77rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .meta-pill strong {
+      font-size: 1.06rem;
+      line-height: 1.35;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1.15fr repeat(3, minmax(0, 1fr)) auto;
+      gap: 14px;
+      margin-top: 22px;
+      position: relative;
+      z-index: 12;
+    }
+
+    .filter-card,
+    .panel,
+    .kpi-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .filter-card {
+      padding: 14px 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .filter-card:focus-within {
+      z-index: 18;
+    }
+
+    .filter-card label {
+      display: block;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .filter-card input,
+    .filter-card button {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 12px;
+      padding: 13px 14px;
+      font: inherit;
+      transition: 180ms ease;
+    }
+
+    .filter-card input:focus {
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 0 0 1px rgba(62, 207, 142, 0.45);
+    }
+
+    .native-select {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+      width: 0;
+      height: 0;
+    }
+
+    .custom-select {
+      position: relative;
+    }
+
+    .custom-select.open {
+      z-index: 40;
+    }
+
+    .custom-select-button {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 13px 44px 13px 14px;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: 180ms ease;
+      position: relative;
+    }
+
+    .custom-select.has-value .custom-select-button {
+      background: linear-gradient(135deg, rgba(38, 179, 255, 0.18), rgba(62, 207, 142, 0.14));
+      box-shadow: inset 0 0 0 1px rgba(38, 179, 255, 0.22);
+      color: #f4f8ff;
+    }
+
+    .custom-select-button:hover,
+    .custom-select.open .custom-select-button,
+    .custom-select-button:focus-visible {
+      background: linear-gradient(135deg, rgba(38, 179, 255, 0.24), rgba(62, 207, 142, 0.18));
+      box-shadow: inset 0 0 0 1px rgba(62, 207, 142, 0.45);
+    }
+
+    .custom-select-button::after {
+      content: "";
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      width: 9px;
+      height: 9px;
+      border-right: 2px solid #dce9ff;
+      border-bottom: 2px solid #dce9ff;
+      transform: translateY(-65%) rotate(45deg);
+      transition: transform 180ms ease;
+      opacity: 0.92;
+    }
+
+    .custom-select.open .custom-select-button::after {
+      transform: translateY(-30%) rotate(-135deg);
+    }
+
+    .custom-select-menu {
+      position: absolute;
+      top: calc(100% + 10px);
+      left: 0;
+      z-index: 50;
+      padding: 8px;
+      border-radius: 16px;
+      background: rgba(8, 18, 32, 0.98);
+      border: 1px solid rgba(62, 207, 142, 0.18);
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.34);
+      backdrop-filter: blur(18px);
+      display: none;
+      max-height: 280px;
+      overflow-y: auto;
+      width: 100%;
+      min-width: 100%;
+      max-width: 100%;
+    }
+
+    .custom-select.open .custom-select-menu {
+      display: block;
+      animation: rise 0.16s ease both;
+    }
+
+    .custom-select-option {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: #eaf2ff;
+      text-align: left;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font: inherit;
+      cursor: pointer;
+      transition: 140ms ease;
+      white-space: normal;
+      overflow-wrap: break-word;
+      line-height: 1.35;
+    }
+
+    .custom-select-option:hover,
+    .custom-select-option:focus-visible {
+      background: rgba(38, 179, 255, 0.14);
+      color: #ffffff;
+      outline: none;
+    }
+
+    .custom-select-option.active {
+      background: linear-gradient(135deg, rgba(38, 179, 255, 0.28), rgba(62, 207, 142, 0.24));
+      box-shadow: inset 0 0 0 1px rgba(62, 207, 142, 0.42);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .filter-card button {
+      cursor: pointer;
+      font-weight: 700;
+      background: linear-gradient(135deg, rgba(38, 179, 255, 0.18), rgba(62, 207, 142, 0.18));
+    }
+
+    .filter-card button:hover {
+      transform: translateY(-1px);
+      background: linear-gradient(135deg, rgba(38, 179, 255, 0.28), rgba(62, 207, 142, 0.26));
+    }
+
+    .section {
+      margin-top: 22px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .active-filters {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      position: relative;
+      z-index: 15;
+    }
+
+    .active-filters.visible {
+      display: flex;
+    }
+
+    .active-filters-info {
+      min-width: 0;
+    }
+
+    .active-filters-label {
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .active-filters-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .active-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(38, 179, 255, 0.12);
+      border: 1px solid rgba(38, 179, 255, 0.2);
+      color: #eaf2ff;
+      font-size: 0.84rem;
+      line-height: 1.2;
+    }
+
+    .clear-filters-button {
+      border: 0;
+      outline: 0;
+      padding: 11px 14px;
+      border-radius: 12px;
+      color: var(--text);
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+      white-space: nowrap;
+      background: linear-gradient(135deg, rgba(255, 122, 89, 0.2), rgba(255, 108, 130, 0.18));
+      box-shadow: inset 0 0 0 1px rgba(255, 122, 89, 0.22);
+      transition: 180ms ease;
+    }
+
+    .clear-filters-button:hover {
+      transform: translateY(-1px);
+      background: linear-gradient(135deg, rgba(255, 122, 89, 0.28), rgba(255, 108, 130, 0.24));
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin: 0 0 14px;
+      padding-inline: 4px;
+    }
+
+    .section-title h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.15rem, 2vw, 1.6rem);
+      letter-spacing: -0.03em;
+    }
+
+    .section-title p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+      text-align: right;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .kpi-card {
+      padding: 22px 20px 18px;
+      position: relative;
+      overflow: hidden;
+      animation: rise 0.7s ease both;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      inset: auto -10% -35% auto;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.11), transparent 66%);
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.75rem;
+      margin-bottom: 12px;
+    }
+
+    .kpi-value {
+      font-size: clamp(1.4rem, 2.2vw, 2rem);
+      font-weight: 800;
+      line-height: 1.08;
+      margin-bottom: 10px;
+    }
+
+    .kpi-caption {
+      color: #d6e6ff;
+      opacity: 0.8;
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .panel-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 16px;
+    }
+
+    .lower-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .table-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.18fr) minmax(320px, 0.82fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      padding: 20px 20px 18px;
+      min-height: 100%;
+      animation: rise 0.75s ease both;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .panel-header h3 {
+      margin: 0;
+      font-size: 1.02rem;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-header p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .legend-note {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #d9e9ff;
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+
+    .chart-block {
+      width: 100%;
+      min-height: 340px;
+    }
+
+    .chart-block svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .donut-legend,
+    .insight-list,
+    .mini-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .legend-row,
+    .insight-item,
+    .mini-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .legend-row .swatch,
+    .mini-item .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .legend-row strong,
+    .mini-item strong {
+      font-size: 0.92rem;
+    }
+
+    .legend-row span,
+    .mini-item span,
+    .insight-item span {
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .timeline-bar {
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+      margin-top: 7px;
+    }
+
+    .timeline-bar i {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent-2), var(--accent));
+    }
+
+    .geo-wrap {
+      position: relative;
+      overflow: hidden;
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.02);
+      min-height: 420px;
+    }
+
+    .geo-wrap.leaflet-ready {
+      padding: 0;
+    }
+
+    .geo-empty {
+      display: grid;
+      place-items: center;
+      min-height: 320px;
+      color: var(--muted);
+      text-align: center;
+      padding: 24px;
+      line-height: 1.6;
+    }
+
+    .geo-wrap .leaflet-container {
+      width: 100%;
+      height: 420px;
+      background: #10253b;
+      font-family: var(--font-body);
+    }
+
+    .leaflet-control-zoom a {
+      background: rgba(8, 18, 32, 0.92);
+      color: #eaf2ff;
+      border-bottom-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .leaflet-control-zoom a:hover {
+      background: rgba(20, 40, 67, 0.96);
+      color: #ffffff;
+    }
+
+    .map-popup .leaflet-popup-content-wrapper,
+    .map-popup .leaflet-popup-tip {
+      background: rgba(8, 18, 32, 0.96);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.28);
+    }
+
+    .map-popup .leaflet-popup-content {
+      margin: 12px 14px;
+      min-width: 180px;
+    }
+
+    .map-popup-card strong {
+      display: block;
+      font-size: 0.96rem;
+      margin-bottom: 6px;
+    }
+
+    .map-popup-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.45;
+      margin-top: 2px;
+    }
+
+    .geo-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .geo-meta-card {
+      padding: 14px 15px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .geo-meta-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .geo-meta-card strong {
+      display: block;
+      font-size: 1rem;
+      line-height: 1.35;
+      margin-bottom: 5px;
+    }
+
+    .geo-meta-card small {
+      color: #c9d9f4;
+      font-size: 0.84rem;
+      line-height: 1.4;
+    }
+
+    .geo-caption {
+      color: var(--muted);
+      font-size: 0.83rem;
+      margin-top: 10px;
+      line-height: 1.45;
+    }
+
+    .timeline-overview {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .timeline-kpi {
+      padding: 14px 15px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .timeline-kpi span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .timeline-kpi strong {
+      display: block;
+      font-size: 1.15rem;
+      line-height: 1.25;
+    }
+
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .timeline-month-card {
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .timeline-month-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 9px;
+    }
+
+    .timeline-month-head strong {
+      font-size: 0.96rem;
+    }
+
+    .timeline-month-head span {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .timeline-month-dates {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .timeline-date-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 8px;
+      border-radius: 999px;
+      background: rgba(38, 179, 255, 0.12);
+      color: #eaf2ff;
+      font-size: 0.78rem;
+      border: 1px solid rgba(38, 179, 255, 0.14);
+    }
+
+    .tooltip {
+      position: fixed;
+      z-index: 20;
+      pointer-events: none;
+      min-width: 180px;
+      max-width: 260px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(8, 18, 32, 0.96);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.34);
+      color: var(--text);
+      transform: translate(-50%, calc(-100% - 16px));
+      opacity: 0;
+      transition: opacity 120ms ease;
+    }
+
+    .tooltip.visible {
+      opacity: 1;
+    }
+
+    .tooltip strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.96rem;
+    }
+
+    .tooltip span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .table-toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .table-toolbar button {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: 180ms ease;
+    }
+
+    .table-toolbar button.active,
+    .table-toolbar button:hover {
+      background: rgba(38, 179, 255, 0.15);
+      border-color: rgba(38, 179, 255, 0.28);
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      max-height: 420px;
+      min-height: 180px;
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      background: rgba(255, 255, 255, 0.02);
+      table-layout: auto;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: rgba(8, 18, 32, 0.97);
+      color: #dce9ff;
+      text-align: left;
+      font-size: 0.71rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 11px 10px;
+      backdrop-filter: blur(10px);
+      line-height: 1.2;
+    }
+
+    tbody td {
+      padding: 10px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      color: #e8f0ff;
+      font-size: 0.84rem;
+      line-height: 1.35;
+      vertical-align: top;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 0.75rem;
+    }
+
+    thead th:nth-child(1),
+    tbody td:nth-child(1) {
+      width: 36px;
+    }
+
+    thead th:nth-child(2),
+    tbody td:nth-child(2) {
+      width: 140px;
+    }
+
+    thead th:nth-child(3),
+    tbody td:nth-child(3) {
+      width: 150px;
+    }
+
+    thead th:nth-child(4),
+    tbody td:nth-child(4) {
+      width: 92px;
+    }
+
+    thead th:nth-child(6),
+    tbody td:nth-child(6),
+    thead th:nth-child(7),
+    tbody td:nth-child(7),
+    thead th:nth-child(8),
+    tbody td:nth-child(8) {
+      width: 86px;
+      white-space: nowrap;
+    }
+
+    .summary-card {
+      padding: 18px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.03);
+      margin-bottom: 12px;
+    }
+
+    .insights-panel {
+      display: grid;
+      gap: 12px;
+    }
+
+    .insights-panel .summary-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .insights-aside {
+      position: sticky;
+      top: 24px;
+    }
+
+    .table-main-panel .panel-header {
+      align-items: center;
+    }
+
+    .table-main-panel .panel-header > div:first-child {
+      max-width: 70%;
+    }
+
+    .insights-aside .panel-header {
+      align-items: center;
+    }
+
+    .insights-aside .panel-header h3 {
+      max-width: 220px;
+      line-height: 1.25;
+    }
+
+    .table-grid .legend-note {
+      flex-shrink: 0;
+    }
+
+    .summary-card h4 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+
+    .summary-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.65;
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.6;
+      padding: 0 10px;
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 1180px) {
+      .hero-grid,
+      .panel-grid,
+      .lower-grid,
+      .table-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .hero-meta {
+        justify-content: flex-start;
+      }
+
+      .insights-aside {
+        position: static;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .dashboard-shell {
+        width: min(100% - 18px, 100%);
+        margin-top: 10px;
+      }
+
+      .hero,
+      .panel,
+      .kpi-card,
+      .filter-card {
+        border-radius: 22px;
+      }
+
+      .hero {
+        padding: 24px 18px 18px;
+      }
+
+      .filters,
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .section-title {
+        display: block;
+      }
+
+      .active-filters {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .geo-meta-grid,
+      .timeline-overview,
+      .timeline-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .section-title p {
+        text-align: left;
+        margin-top: 6px;
+      }
+
+      .chart-block {
+        min-height: 270px;
+      }
+
+      .table-main-panel .panel-header > div:first-child,
+      .insights-aside .panel-header h3 {
+        max-width: none;
+      }
+
+      table {
+        min-width: 640px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard-shell">
+    <header class="hero">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow">SIFP 2026 · Taller Unidad 2 · Santander</div>
+          <h1>Dashboard ejecutivo de análisis geoespacial y finanzas públicas municipales</h1>
+          <p>
+            Visualización interactiva construida únicamente con la información de
+            <strong>Municipios de Santander</strong> y la narrativa de apoyo de
+            <strong>Sistemas de Información</strong>. El tablero resume 24 alcaldías
+            auditadas en Santander, su presupuesto reportado en el Mapa de Inversiones del DNP,
+            clasificación municipal, actividad económica principal y calendario de control interno.
+          </p>
+        </div>
+        <div class="hero-meta">
+          <div class="meta-pill">
+            <span>Enfoque</span>
+            <strong>Georreferenciación, inversión pública y auditoría 2026</strong>
+          </div>
+          <div class="meta-pill">
+            <span>Fuentes</span>
+            <strong>Excel base municipal + presentación del taller SIFP</strong>
+          </div>
+          <div class="meta-pill">
+            <span>Interacción</span>
+            <strong>Filtros, hover, tabla exploratoria y vista territorial</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="filters">
+        <div class="filter-card">
+          <label for="searchInput">Buscar municipio o actividad</label>
+          <input id="searchInput" type="text" placeholder="Ej. Bucaramanga, ganadería, agricultura">
+        </div>
+        <div class="filter-card">
+          <label for="categoryFilter">Municipio</label>
+          <select id="categoryFilter" class="native-select"></select>
+        </div>
+        <div class="filter-card">
+          <label for="activityFilter">Actividad económica</label>
+          <select id="activityFilter" class="native-select"></select>
+        </div>
+        <div class="filter-card">
+          <label for="sortFilter">Orden principal</label>
+          <select id="sortFilter" class="native-select">
+            <option value="investment-desc">Mayor inversión</option>
+            <option value="investment-asc">Menor inversión</option>
+            <option value="audit-asc">Auditoría más próxima</option>
+            <option value="name-asc">Nombre A-Z</option>
+          </select>
+        </div>
+        <div class="filter-card">
+          <label>&nbsp;</label>
+          <button id="resetFilters" type="button">Restablecer vista</button>
+        </div>
+      </div>
+
+      <div class="active-filters" id="activeFilters">
+        <div class="active-filters-info">
+          <div class="active-filters-label">Filtros activos</div>
+          <div class="active-filters-list" id="activeFiltersList"></div>
+        </div>
+        <button id="clearActiveFilters" class="clear-filters-button" type="button">Borrar filtros aplicados</button>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="section-title">
+        <h2>Resumen ejecutivo inmediato</h2>
+        <p>Diseñado para comprender la situación en menos de 30 segundos.</p>
+      </div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-title">
+        <h2>Concentración de recursos y estructura territorial</h2>
+        <p>Los montos más altos dominan la lectura general del conjunto analizado.</p>
+      </div>
+      <div class="panel-grid">
+        <article class="panel table-main-panel">
+          <div class="panel-header">
+            <div>
+              <h3>Top de inversión por municipio</h3>
+              <p>Comparativo de municipios filtrados, ordenado por presupuesto reportado en COP.</p>
+            </div>
+            <div class="legend-note" id="barLegendNote">Vista principal</div>
+          </div>
+          <div class="chart-block" id="topBarsChart"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h3>Distribución por categoría municipal</h3>
+              <p>Cruce entre cantidad de municipios y peso relativo de inversión.</p>
+            </div>
+            <div class="legend-note">Filtro activo</div>
+          </div>
+          <div class="chart-block" id="categoryDonutChart"></div>
+          <div class="donut-legend" id="categoryLegend"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-title">
+        <h2>Lectura geográfica y cronograma</h2>
+        <p>La dispersión usa coordenadas del archivo Excel para mostrar posición relativa de cada alcaldía.</p>
+      </div>
+      <div class="lower-grid">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h3>Plano georreferenciado relativo</h3>
+              <p>Ubicación según latitud y longitud. Pasa el cursor sobre cada punto para ver detalle.</p>
+            </div>
+            <div class="legend-note">Lat/Lon</div>
+          </div>
+          <div class="chart-block geo-wrap" id="geoChart"></div>
+          <div class="geo-meta-grid" id="geoMetaGrid"></div>
+          <div class="geo-caption">
+            Vista analítica basada en coordenadas, útil para exposición comparativa. No reemplaza un mapa oficial,
+            pero permite identificar concentración territorial y municipios extremos del conjunto observado.
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h3>Calendario de auditorías 2026</h3>
+              <p>Secuencia mensual de control interno para los 24 municipios incluidos.</p>
+            </div>
+            <div class="legend-note">Mes a mes</div>
+          </div>
+          <div class="timeline-overview" id="timelineOverview"></div>
+          <div class="timeline-grid" id="timelineList"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-title">
+        <h2>Exploración detallada y lectura ejecutiva</h2>
+        <p>Tabla filtrable para sustentar la exposición con evidencia puntual del archivo base.</p>
+      </div>
+      <div class="table-grid">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h3>Tabla de municipios auditados</h3>
+              <p>Incluye inversión, categoría, actividad económica, ubicación y fecha de auditoría.</p>
+            </div>
+            <div class="legend-note" id="tableCountNote">0 registros</div>
+          </div>
+          <div class="table-toolbar">
+            <button type="button" class="table-mode active" data-mode="all">Todos</button>
+            <button type="button" class="table-mode" data-mode="top5">Top 5 inversión</button>
+            <button type="button" class="table-mode" data-mode="low5">Bottom 5 inversión</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Municipio</th>
+                  <th>Inversión</th>
+                  <th>Categoría</th>
+                  <th>Actividad económica</th>
+                  <th>Latitud</th>
+                  <th>Longitud</th>
+                  <th>Auditoría</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <aside class="panel insights-aside">
+          <div class="panel-header">
+            <div>
+              <h3>Hallazgos para exposición</h3>
+              <p>Lectura sintetizada con base en los dos archivos anexos.</p>
+            </div>
+            <div class="legend-note">Insight deck</div>
+          </div>
+          <div id="insightsPanel" class="insights-panel"></div>
+        </aside>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      Fuentes trabajadas: Google Maps, DNP Mapa de Inversiones e investigación propia, según lo documentado en los archivos anexos del taller.
+      Dashboard HTML autónomo, sin backend y preparado para exposición local.
+    </div>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script id="dataset" type="application/json">
+[
+  {"id":1,"municipio":"BUCARAMANGA","latitud":7.1193,"longitud":-73.1227,"inversionTexto":"$1.5 billones","inversionCOP":1500000000000,"categoria":"1\u00aa","actividad":"Servicios y comercio","region":"ANDINA","fechaAuditoria":"2026-01-19","mesAuditoria":"Jan 2026"},
+  {"id":2,"municipio":"FLORIDABLANCA","latitud":7.0625,"longitud":-73.0919,"inversionTexto":"$723 mil millones","inversionCOP":723000000000,"categoria":"2\u00aa","actividad":"Industria manufacturera","region":"ANDINA","fechaAuditoria":"2026-01-30","mesAuditoria":"Jan 2026"},
+  {"id":3,"municipio":"GIR\u00d3N","latitud":7.0697,"longitud":-73.1681,"inversionTexto":"$161.6 mil millones","inversionCOP":161600000000,"categoria":"3\u00aa","actividad":"Comercio","region":"ANDINA","fechaAuditoria":"2026-02-16","mesAuditoria":"Feb 2026"},
+  {"id":4,"municipio":"PIEDECUESTA","latitud":6.9875,"longitud":-73.0516,"inversionTexto":"$96.9 mil millones","inversionCOP":96900000000,"categoria":"3\u00aa","actividad":"Agricultura","region":"ANDINA","fechaAuditoria":"2026-02-27","mesAuditoria":"Feb 2026"},
+  {"id":5,"municipio":"BARRANCABERMEJA","latitud":7.0647,"longitud":-73.8549,"inversionTexto":"$1.1 billones","inversionCOP":1100000000000,"categoria":"2\u00aa","actividad":"Petr\u00f3leo y gas","region":"ANDINA","fechaAuditoria":"2026-03-16","mesAuditoria":"Mar 2026"},
+  {"id":6,"municipio":"SAN GIL","latitud":6.5571,"longitud":-73.1348,"inversionTexto":"$183.4 mil millones","inversionCOP":183400000000,"categoria":"5\u00aa","actividad":"Turismo de aventura","region":"ANDINA","fechaAuditoria":"2026-03-27","mesAuditoria":"Mar 2026"},
+  {"id":7,"municipio":"SOCORRO","latitud":6.5164,"longitud":-73.2664,"inversionTexto":"$14.4 mil millones","inversionCOP":14400000000,"categoria":"5\u00aa","actividad":"Agricultura","region":"ANDINA","fechaAuditoria":"2026-04-20","mesAuditoria":"Apr 2026"},
+  {"id":8,"municipio":"M\u00c1LAGA","latitud":6.6999,"longitud":-72.737,"inversionTexto":"$34.7 mil millones","inversionCOP":34700000000,"categoria":"5\u00aa","actividad":"Ganader\u00eda","region":"ANDINA","fechaAuditoria":"2026-04-30","mesAuditoria":"Apr 2026"},
+  {"id":9,"municipio":"V\u00c9LEZ","latitud":6.0133,"longitud":-73.6791,"inversionTexto":"$46.6 mil millones","inversionCOP":46600000000,"categoria":"6\u00aa","actividad":"Agricultura fique","region":"ANDINA","fechaAuditoria":"2026-05-18","mesAuditoria":"May 2026"},
+  {"id":10,"municipio":"CHARAL\u00c1","latitud":6.2873,"longitud":-73.1406,"inversionTexto":"$52.2 mil millones","inversionCOP":52200000000,"categoria":"6\u00aa","actividad":"Ganader\u00eda","region":"ANDINA","fechaAuditoria":"2026-05-29","mesAuditoria":"May 2026"},
+  {"id":11,"municipio":"MOGOTES","latitud":6.4731,"longitud":-72.9897,"inversionTexto":"$15.2 mil millones","inversionCOP":15200000000,"categoria":"6\u00aa","actividad":"Ca\u00f1a panelera","region":"ANDINA","fechaAuditoria":"2026-06-15","mesAuditoria":"Jun 2026"},
+  {"id":12,"municipio":"RIONEGRO","latitud":7.3746,"longitud":-73.1729,"inversionTexto":"$29.8 mil millones","inversionCOP":29800000000,"categoria":"5\u00aa","actividad":"Agricultura","region":"ANDINA","fechaAuditoria":"2026-06-26","mesAuditoria":"Jun 2026"},
+  {"id":13,"municipio":"LEBRIJA","latitud":7.135,"longitud":-73.2197,"inversionTexto":"$149.6 mil millones","inversionCOP":149600000000,"categoria":"5\u00aa","actividad":"Agricultura","region":"ANDINA","fechaAuditoria":"2026-07-13","mesAuditoria":"Jul 2026"},
+  {"id":14,"municipio":"EL PLAY\u00d3N","latitud":7.3375,"longitud":-73.1932,"inversionTexto":"$31.6 mil millones","inversionCOP":31600000000,"categoria":"6\u00aa","actividad":"Ganader\u00eda","region":"ANDINA","fechaAuditoria":"2026-07-24","mesAuditoria":"Jul 2026"},
+  {"id":15,"municipio":"BARBOSA","latitud":5.929,"longitud":-73.6174,"inversionTexto":"$9.3 mil millones","inversionCOP":9300000000,"categoria":"6\u00aa","actividad":"Comercio","region":"ANDINA","fechaAuditoria":"2026-08-17","mesAuditoria":"Aug 2026"},
+  {"id":16,"municipio":"SIMACOTA","latitud":6.3255,"longitud":-73.3478,"inversionTexto":"$43.5 mil millones","inversionCOP":43500000000,"categoria":"6\u00aa","actividad":"Ca\u00f1a panelera","region":"ANDINA","fechaAuditoria":"2026-08-28","mesAuditoria":"Aug 2026"},
+  {"id":17,"municipio":"ONZAGA","latitud":6.2858,"longitud":-72.9204,"inversionTexto":"$36 mil millones","inversionCOP":36000000000,"categoria":"6\u00aa","actividad":"Ganader\u00eda","region":"ANDINA","fechaAuditoria":"2026-09-14","mesAuditoria":"Sep 2026"},
+  {"id":18,"municipio":"ENCINO","latitud":6.1886,"longitud":-73.0135,"inversionTexto":"$2.2 mil millones","inversionCOP":2200000000,"categoria":"6\u00aa","actividad":"Ecoturismo","region":"ANDINA","fechaAuditoria":"2026-09-25","mesAuditoria":"Sep 2026"},
+  {"id":19,"municipio":"JORD\u00c1N","latitud":6.2792,"longitud":-72.7833,"inversionTexto":"$555.8 mil millones","inversionCOP":555800000000,"categoria":"6\u00aa","actividad":"Ganader\u00eda","region":"ANDINA","fechaAuditoria":"2026-10-19","mesAuditoria":"Oct 2026"},
+  {"id":20,"municipio":"GUAVAT\u00c1","latitud":6.0279,"longitud":-73.6283,"inversionTexto":"$13.8 mil millones","inversionCOP":13800000000,"categoria":"6\u00aa","actividad":"Ca\u00f1a panelera","region":"ANDINA","fechaAuditoria":"2026-10-30","mesAuditoria":"Oct 2026"},
+  {"id":21,"municipio":"PUENTE NACIONAL","latitud":5.8827,"longitud":-73.6835,"inversionTexto":"$41.5 mil millones","inversionCOP":41500000000,"categoria":"6\u00aa","actividad":"Fique y caf\u00e9","region":"ANDINA","fechaAuditoria":"2026-11-16","mesAuditoria":"Nov 2026"},
+  {"id":22,"municipio":"ALBANIA","latitud":6.1239,"longitud":-72.6214,"inversionTexto":"$2.2 mil millones","inversionCOP":2200000000,"categoria":"6\u00aa","actividad":"Caf\u00e9","region":"ANDINA","fechaAuditoria":"2026-11-27","mesAuditoria":"Nov 2026"},
+  {"id":23,"municipio":"SUAITA","latitud":6.1,"longitud":-73.444,"inversionTexto":"$10.3 mil millones","inversionCOP":10300000000,"categoria":"6\u00aa","actividad":"Palma de aceite","region":"ANDINA","fechaAuditoria":"2026-12-14","mesAuditoria":"Dec 2026"},
+  {"id":24,"municipio":"CABRERA","latitud":5.8063,"longitud":-73.6049,"inversionTexto":"$1.5 mil millones","inversionCOP":1500000000,"categoria":"6\u00aa","actividad":"Ganader\u00eda","region":"ANDINA","fechaAuditoria":"2026-12-28","mesAuditoria":"Dec 2026"}
+]
+  </script>
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script>
+    const RAW_DATA = JSON.parse(document.getElementById("dataset").textContent);
+    const COLOR_BY_CATEGORY = {
+      "1ª": "#26b3ff",
+      "2ª": "#3ecf8e",
+      "3ª": "#ffb648",
+      "5ª": "#ff7a59",
+      "6ª": "#d870ff"
+    };
+    const MONTHS_ES = {
+      Jan: "Ene", Feb: "Feb", Mar: "Mar", Apr: "Abr", May: "May", Jun: "Jun",
+      Jul: "Jul", Aug: "Ago", Sep: "Sep", Oct: "Oct", Nov: "Nov", Dec: "Dic"
+    };
+    const state = {
+      search: "",
+      category: "all",
+      activity: "all",
+      sort: "investment-desc",
+      tableMode: "all"
+    };
+
+    const searchInput = document.getElementById("searchInput");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const activityFilter = document.getElementById("activityFilter");
+    const sortFilter = document.getElementById("sortFilter");
+    const resetFilters = document.getElementById("resetFilters");
+    const tooltip = document.getElementById("tooltip");
+    const activeFilters = document.getElementById("activeFilters");
+    const activeFiltersList = document.getElementById("activeFiltersList");
+    const clearActiveFilters = document.getElementById("clearActiveFilters");
+    const customSelectRegistry = new Map();
+    let geoLeafletMap = null;
+    let geoLeafletLayer = null;
+
+    function formatCOP(value) {
+      return new Intl.NumberFormat("es-CO", {
+        style: "currency",
+        currency: "COP",
+        maximumFractionDigits: 0
+      }).format(value);
+    }
+
+    function compactCOP(value) {
+      if (value >= 1e12) {
+        return `${(value / 1e12).toFixed(value >= 1.5e12 ? 1 : 2).replace(/\.0$/, "")} billones`;
+      }
+      if (value >= 1e9) {
+        return `${(value / 1e9).toFixed(value >= 100e9 ? 0 : 1).replace(/\.0$/, "")} mil MM`;
+      }
+      if (value >= 1e6) {
+        return `${(value / 1e6).toFixed(1).replace(/\.0$/, "")} M`;
+      }
+      return formatCOP(value);
+    }
+
+    function shortMonth(label) {
+      const [month, year] = label.split(" ");
+      return `${MONTHS_ES[month] || month} ${year}`;
+    }
+
+    function uniqueValues(key) {
+      return [...new Set(RAW_DATA.map(item => item[key]))].sort((a, b) => a.localeCompare(b, "es"));
+    }
+
+    function fillSelect(select, label, values) {
+      select.innerHTML = `<option value="all">${label}</option>` +
+        values.map(value => `<option value="${value}">${value}</option>`).join("");
+    }
+
+    function closeAllCustomSelects(exceptId = null) {
+      customSelectRegistry.forEach((instance, id) => {
+        if (id !== exceptId) {
+          instance.wrapper.classList.remove("open");
+          instance.button.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+
+    function refreshCustomSelect(select) {
+      const instance = customSelectRegistry.get(select.id);
+      if (!instance) return;
+
+      const currentOption = [...select.options].find(option => option.value === select.value) || select.options[0];
+      instance.wrapper.classList.toggle("has-value", !!currentOption && currentOption.value !== "all");
+      instance.button.textContent = currentOption ? currentOption.textContent : "Seleccionar";
+      instance.menu.innerHTML = [...select.options].map(option => `
+        <button
+          type="button"
+          class="custom-select-option ${option.value === select.value ? "active" : ""}"
+          data-value="${option.value}"
+        >
+          ${option.textContent}
+        </button>
+      `).join("");
+
+      instance.menu.querySelectorAll(".custom-select-option").forEach(optionButton => {
+        optionButton.addEventListener("click", () => {
+          select.value = optionButton.dataset.value;
+          refreshCustomSelect(select);
+          select.dispatchEvent(new Event("change", { bubbles: true }));
+          closeAllCustomSelects();
+        });
+      });
+    }
+
+    function setupCustomSelect(select) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "custom-select";
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "custom-select-button";
+      button.setAttribute("aria-haspopup", "listbox");
+      button.setAttribute("aria-expanded", "false");
+
+      const menu = document.createElement("div");
+      menu.className = "custom-select-menu";
+      menu.setAttribute("role", "listbox");
+
+      wrapper.appendChild(button);
+      wrapper.appendChild(menu);
+      select.insertAdjacentElement("afterend", wrapper);
+
+      const instance = { wrapper, button, menu, select };
+      customSelectRegistry.set(select.id, instance);
+
+      button.addEventListener("click", () => {
+        const willOpen = !wrapper.classList.contains("open");
+        closeAllCustomSelects(select.id);
+        wrapper.classList.toggle("open", willOpen);
+        button.setAttribute("aria-expanded", willOpen ? "true" : "false");
+        if (willOpen) {
+          requestAnimationFrame(() => positionCustomSelectMenu(instance));
+        }
+      });
+
+      select.addEventListener("change", () => {
+        refreshCustomSelect(select);
+      });
+
+      refreshCustomSelect(select);
+    }
+
+    function positionCustomSelectMenu(instance) {
+      const { menu } = instance;
+      menu.style.left = "0";
+      menu.style.right = "auto";
+      menu.style.minWidth = "100%";
+
+      const rect = menu.getBoundingClientRect();
+      const overflowRight = rect.right - window.innerWidth + 20;
+      const overflowLeft = 20 - rect.left;
+
+      if (overflowRight > 0) {
+        menu.style.left = `${-overflowRight}px`;
+      }
+
+      if (overflowLeft > 0) {
+        const currentLeft = parseFloat(menu.style.left || "0");
+        menu.style.left = `${currentLeft + overflowLeft}px`;
+      }
+    }
+
+    function getFilteredData() {
+      const search = state.search.trim().toLowerCase();
+      let items = RAW_DATA.filter(item => {
+        const matchesSearch = !search ||
+          item.municipio.toLowerCase().includes(search) ||
+          item.actividad.toLowerCase().includes(search);
+        const matchesCategory = state.category === "all" || item.municipio === state.category;
+        const matchesActivity = state.activity === "all" || item.actividad === state.activity;
+        return matchesSearch && matchesCategory && matchesActivity;
+      });
+
+      items.sort((a, b) => {
+        switch (state.sort) {
+          case "investment-asc":
+            return a.inversionCOP - b.inversionCOP;
+          case "audit-asc":
+            return a.fechaAuditoria.localeCompare(b.fechaAuditoria);
+          case "name-asc":
+            return a.municipio.localeCompare(b.municipio, "es");
+          case "investment-desc":
+          default:
+            return b.inversionCOP - a.inversionCOP;
+        }
+      });
+      return items;
+    }
+
+    function summarize(data) {
+      const total = data.reduce((sum, item) => sum + item.inversionCOP, 0);
+      const average = data.length ? total / data.length : 0;
+      const top = data[0] || null;
+      const min = [...data].sort((a, b) => a.inversionCOP - b.inversionCOP)[0] || null;
+      const coverage = RAW_DATA.length / 87;
+
+      const activityTotals = data.reduce((acc, item) => {
+        acc[item.actividad] = (acc[item.actividad] || 0) + item.inversionCOP;
+        return acc;
+      }, {});
+      const leadActivity = Object.entries(activityTotals).sort((a, b) => b[1] - a[1])[0];
+
+      return { total, average, top, min, coverage, leadActivity };
+    }
+
+    function groupByCategory(data) {
+      return data.reduce((acc, item) => {
+        if (!acc[item.categoria]) {
+          acc[item.categoria] = { label: item.categoria, count: 0, total: 0 };
+        }
+        acc[item.categoria].count += 1;
+        acc[item.categoria].total += item.inversionCOP;
+        return acc;
+      }, {});
+    }
+
+    function groupByMonth(data) {
+      return data.reduce((acc, item) => {
+        if (!acc[item.mesAuditoria]) {
+          acc[item.mesAuditoria] = 0;
+        }
+        acc[item.mesAuditoria] += 1;
+        return acc;
+      }, {});
+    }
+
+    function setTooltip(event, html) {
+      tooltip.innerHTML = html;
+      tooltip.style.left = `${event.clientX}px`;
+      tooltip.style.top = `${event.clientY}px`;
+      tooltip.classList.add("visible");
+    }
+
+    function clearTooltip() {
+      tooltip.classList.remove("visible");
+    }
+
+    function renderKPIs(data) {
+      const summary = summarize(data);
+      const kpiGrid = document.getElementById("kpiGrid");
+      const topShare = summary.top && summary.total ? (summary.top.inversionCOP / summary.total) * 100 : 0;
+      const cards = [
+        {
+          label: "Municipios visibles",
+          value: `${data.length}`,
+          caption: "Registros activos según el filtro aplicado."
+        },
+        {
+          label: "Inversión acumulada",
+          value: compactCOP(summary.total),
+          caption: "Suma del presupuesto vigencia reportado en el conjunto filtrado."
+        },
+        {
+          label: "Promedio municipal",
+          value: compactCOP(summary.average),
+          caption: "Monto medio por alcaldía dentro de la vista actual."
+        },
+        {
+          label: "Líder de inversión",
+          value: summary.top ? summary.top.municipio : "Sin datos",
+          caption: summary.top ? `${compactCOP(summary.top.inversionCOP)} · ${topShare.toFixed(1)}% del total filtrado.` : "No disponible."
+        },
+        {
+          label: "Cobertura del taller",
+          value: `${(summary.coverage * 100).toFixed(1)}%`,
+          caption: "24 municipios analizados frente a 87 municipios del departamento, según la presentación."
+        }
+      ];
+
+      kpiGrid.innerHTML = cards.map(card => `
+        <div class="kpi-card">
+          <div class="kpi-label">${card.label}</div>
+          <div class="kpi-value">${card.value}</div>
+          <div class="kpi-caption">${card.caption}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderTopBars(data) {
+      const target = document.getElementById("topBarsChart");
+      const label = document.getElementById("barLegendNote");
+      const items = data.slice(0, 8);
+      const width = 760;
+      const rowHeight = 38;
+      const leftPad = 170;
+      const rightPad = 120;
+      const topPad = 18;
+      const chartWidth = width - leftPad - rightPad;
+      const height = topPad + items.length * rowHeight + 24;
+      const max = items.length ? Math.max(...items.map(item => item.inversionCOP)) : 1;
+      label.textContent = items.length ? `Top ${items.length} filtrados` : "Sin datos";
+
+      if (!items.length) {
+        target.innerHTML = `<svg viewBox="0 0 760 200"><text x="30" y="80" fill="#97a9c6" font-size="18">No hay datos para la selección actual.</text></svg>`;
+        return;
+      }
+
+      const bars = items.map((item, index) => {
+        const y = topPad + index * rowHeight;
+        const barWidth = (item.inversionCOP / max) * chartWidth;
+        const color = COLOR_BY_CATEGORY[item.categoria] || "#26b3ff";
+        return `
+          <g class="bar-group" data-id="${item.id}">
+            <text x="${leftPad - 14}" y="${y + 19}" fill="#dbe8ff" font-size="14" text-anchor="end">${item.municipio}</text>
+            <rect x="${leftPad}" y="${y + 4}" rx="10" ry="10" width="${chartWidth}" height="20" fill="rgba(255,255,255,0.05)"></rect>
+            <rect x="${leftPad}" y="${y + 4}" rx="10" ry="10" width="${barWidth}" height="20" fill="${color}"></rect>
+            <text x="${leftPad + barWidth + 10}" y="${y + 19}" fill="#9fd7ff" font-size="13">${compactCOP(item.inversionCOP)}</text>
+          </g>
+        `;
+      }).join("");
+
+      target.innerHTML = `
+        <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMin meet">
+          ${bars}
+        </svg>
+      `;
+
+      target.querySelectorAll(".bar-group").forEach(node => {
+        const item = items.find(entry => String(entry.id) === node.dataset.id);
+        node.addEventListener("mousemove", event => {
+          setTooltip(event, `
+            <strong>${item.municipio}</strong>
+            <span>Inversión: ${formatCOP(item.inversionCOP)}</span>
+            <span>Categoría: ${item.categoria}</span>
+            <span>Actividad: ${item.actividad}</span>
+          `);
+        });
+        node.addEventListener("mouseleave", clearTooltip);
+      });
+    }
+
+    function renderCategoryDonut(data) {
+      const chartTarget = document.getElementById("categoryDonutChart");
+      const legendTarget = document.getElementById("categoryLegend");
+      const groups = Object.values(groupByCategory(data)).sort((a, b) => {
+        return a.label.localeCompare(b.label, "es", { numeric: true });
+      });
+      const total = groups.reduce((sum, item) => sum + item.total, 0) || 1;
+      const radius = 76;
+      const circumference = 2 * Math.PI * radius;
+      let offset = 0;
+
+      if (!groups.length) {
+        chartTarget.innerHTML = `<svg viewBox="0 0 320 240"><text x="30" y="112" fill="#97a9c6" font-size="18">No hay categorías para mostrar.</text></svg>`;
+        legendTarget.innerHTML = "";
+        return;
+      }
+
+      const arcs = groups.map(group => {
+        const ratio = group.total / total;
+        const dash = ratio * circumference;
+        const color = COLOR_BY_CATEGORY[group.label] || "#26b3ff";
+        const arc = `
+          <circle
+            cx="140"
+            cy="116"
+            r="${radius}"
+            fill="none"
+            stroke="${color}"
+            stroke-width="20"
+            stroke-linecap="round"
+            stroke-dasharray="${dash} ${circumference - dash}"
+            stroke-dashoffset="${-offset}"
+            transform="rotate(-90 140 116)"
+            data-label="${group.label}"
+          ></circle>
+        `;
+        offset += dash;
+        return arc;
+      }).join("");
+
+      const maxCount = Math.max(...groups.map(group => group.count), 1);
+      const countBars = groups.map(group => {
+        const width = (group.count / maxCount) * 120;
+        return `
+          <div class="legend-row">
+            <span class="swatch" style="background:${COLOR_BY_CATEGORY[group.label] || "#26b3ff"}"></span>
+            <div>
+              <strong>${group.label}</strong>
+              <span>${group.count} municipios · ${((group.total / total) * 100).toFixed(1)}% de la inversión</span>
+              <div class="timeline-bar"><i style="width:${width}px; background:${COLOR_BY_CATEGORY[group.label] || "#26b3ff"}"></i></div>
+            </div>
+            <strong>${compactCOP(group.total)}</strong>
+          </div>
+        `;
+      }).join("");
+
+      chartTarget.innerHTML = `
+        <svg viewBox="0 0 320 240">
+          <circle cx="140" cy="116" r="${radius}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="20"></circle>
+          ${arcs}
+          <text x="140" y="103" fill="#97a9c6" font-size="12" text-anchor="middle">Inversión visible</text>
+          <text x="140" y="126" fill="#ecf3ff" font-size="19" font-weight="800" text-anchor="middle">${compactCOP(total)}</text>
+          <text x="140" y="146" fill="#97a9c6" font-size="12" text-anchor="middle">${data.length} municipios</text>
+        </svg>
+      `;
+      legendTarget.innerHTML = countBars;
+    }
+
+    function renderGeoChart(data) {
+      const target = document.getElementById("geoChart");
+      const width = 760;
+      const height = 380;
+      const padding = 54;
+
+      if (!data.length) {
+        target.innerHTML = `<svg viewBox="0 0 760 250"><text x="26" y="80" fill="#97a9c6" font-size="18">No hay coordenadas disponibles para esta selección.</text></svg>`;
+        return;
+      }
+
+      const lons = data.map(item => item.longitud);
+      const lats = data.map(item => item.latitud);
+      const minLon = Math.min(...lons);
+      const maxLon = Math.max(...lons);
+      const minLat = Math.min(...lats);
+      const maxLat = Math.max(...lats);
+      const maxInvestment = Math.max(...data.map(item => item.inversionCOP));
+
+      const scaleX = lon => padding + ((lon - minLon) / Math.max(maxLon - minLon, 0.0001)) * (width - padding * 2);
+      const scaleY = lat => height - padding - ((lat - minLat) / Math.max(maxLat - minLat, 0.0001)) * (height - padding * 2);
+
+      const verticalGuides = Array.from({ length: 5 }, (_, i) => {
+        const x = padding + i * ((width - padding * 2) / 4);
+        return `<line x1="${x}" y1="${padding - 8}" x2="${x}" y2="${height - padding + 8}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 8"></line>`;
+      }).join("");
+
+      const horizontalGuides = Array.from({ length: 5 }, (_, i) => {
+        const y = padding + i * ((height - padding * 2) / 4);
+        return `<line x1="${padding - 8}" y1="${y}" x2="${width - padding + 8}" y2="${y}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 8"></line>`;
+      }).join("");
+
+      const points = data.map(item => {
+        const x = scaleX(item.longitud);
+        const y = scaleY(item.latitud);
+        const r = 6 + (item.inversionCOP / maxInvestment) * 15;
+        const color = COLOR_BY_CATEGORY[item.categoria] || "#26b3ff";
+        return `
+          <g class="geo-point" data-id="${item.id}">
+            <circle cx="${x}" cy="${y}" r="${r + 8}" fill="${color}" opacity="0.12"></circle>
+            <circle cx="${x}" cy="${y}" r="${r}" fill="${color}" opacity="0.85" stroke="rgba(255,255,255,0.36)" stroke-width="1.4"></circle>
+          </g>
+        `;
+      }).join("");
+
+      const topNorth = [...data].sort((a, b) => b.latitud - a.latitud)[0];
+      const topWest = [...data].sort((a, b) => a.longitud - b.longitud)[0];
+
+      target.innerHTML = `
+        <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="geoGlow" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0%" stop-color="rgba(38,179,255,0.28)"></stop>
+              <stop offset="100%" stop-color="rgba(62,207,142,0.06)"></stop>
+            </linearGradient>
+          </defs>
+          <rect x="${padding - 8}" y="${padding - 8}" width="${width - (padding - 8) * 2}" height="${height - (padding - 8) * 2}" rx="24" fill="url(#geoGlow)" stroke="rgba(255,255,255,0.08)"></rect>
+          ${verticalGuides}
+          ${horizontalGuides}
+          <text x="${padding}" y="${padding - 18}" fill="#9fb3d4" font-size="12">Latitud</text>
+          <text x="${width - padding}" y="${height - 12}" fill="#9fb3d4" font-size="12" text-anchor="end">Longitud</text>
+          ${points}
+          <text x="${scaleX(topNorth.longitud)}" y="${scaleY(topNorth.latitud) - 18}" fill="#dfeaff" font-size="12" text-anchor="middle">${topNorth.municipio}</text>
+          <text x="${scaleX(topWest.longitud)}" y="${scaleY(topWest.latitud) - 18}" fill="#dfeaff" font-size="12" text-anchor="middle">${topWest.municipio}</text>
+        </svg>
+      `;
+
+      target.querySelectorAll(".geo-point").forEach(node => {
+        const item = data.find(entry => String(entry.id) === node.dataset.id);
+        node.addEventListener("mousemove", event => {
+          setTooltip(event, `
+            <strong>${item.municipio}</strong>
+            <span>${item.categoria} · ${item.actividad}</span>
+            <span>Inversión: ${formatCOP(item.inversionCOP)}</span>
+            <span>Lat ${item.latitud} · Lon ${item.longitud}</span>
+          `);
+        });
+        node.addEventListener("mouseleave", clearTooltip);
+      });
+    }
+
+    function renderTimeline(data) {
+      const target = document.getElementById("timelineList");
+      const monthMap = groupByMonth(data);
+      const order = ["Jan 2026", "Feb 2026", "Mar 2026", "Apr 2026", "May 2026", "Jun 2026", "Jul 2026", "Aug 2026", "Sep 2026", "Oct 2026", "Nov 2026", "Dec 2026"];
+      const max = Math.max(...Object.values(monthMap), 1);
+
+      target.innerHTML = order.map(month => {
+        const count = monthMap[month] || 0;
+        const percentage = (count / max) * 100;
+        return `
+          <div class="mini-item">
+            <span class="swatch" style="background:${count ? "linear-gradient(135deg, #26b3ff, #3ecf8e)" : "rgba(255,255,255,0.12)"}"></span>
+            <div>
+              <strong>${shortMonth(month)}</strong>
+              <span>${count} auditorías en el mes</span>
+              <div class="timeline-bar"><i style="width:${percentage}%"></i></div>
+            </div>
+            <strong>${count}</strong>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderGeoChart(data) {
+      const target = document.getElementById("geoChart");
+      const metaTarget = document.getElementById("geoMetaGrid");
+      const width = 760;
+      const height = 420;
+      const padding = { top: 46, right: 42, bottom: 58, left: 58 };
+
+      if (!data.length) {
+        target.innerHTML = `<svg viewBox="0 0 760 250"><text x="26" y="80" fill="#97a9c6" font-size="18">No hay coordenadas disponibles para esta selección.</text></svg>`;
+        metaTarget.innerHTML = "";
+        return;
+      }
+
+      const lons = data.map(item => item.longitud);
+      const lats = data.map(item => item.latitud);
+      const minLon = Math.min(...lons);
+      const maxLon = Math.max(...lons);
+      const minLat = Math.min(...lats);
+      const maxLat = Math.max(...lats);
+      const maxInvestment = Math.max(...data.map(item => item.inversionCOP));
+      const spanLon = Math.max(maxLon - minLon, 0.0001);
+      const spanLat = Math.max(maxLat - minLat, 0.0001);
+      const innerWidth = width - padding.left - padding.right;
+      const innerHeight = height - padding.top - padding.bottom;
+
+      const scaleX = lon => padding.left + ((lon - minLon) / spanLon) * innerWidth;
+      const scaleY = lat => height - padding.bottom - ((lat - minLat) / spanLat) * innerHeight;
+
+      const verticalGuides = Array.from({ length: 5 }, (_, i) => {
+        const x = padding.left + i * (innerWidth / 4);
+        const tickValue = (minLon + (spanLon * i) / 4).toFixed(2);
+        return `
+          <line x1="${x}" y1="${padding.top}" x2="${x}" y2="${height - padding.bottom}" stroke="rgba(255,255,255,0.07)" stroke-dasharray="4 9"></line>
+          <text x="${x}" y="${height - padding.bottom + 22}" fill="#91a7c8" font-size="11" text-anchor="middle">${tickValue}</text>
+        `;
+      }).join("");
+
+      const horizontalGuides = Array.from({ length: 5 }, (_, i) => {
+        const y = padding.top + i * (innerHeight / 4);
+        const tickValue = (maxLat - (spanLat * i) / 4).toFixed(2);
+        return `
+          <line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" stroke="rgba(255,255,255,0.07)" stroke-dasharray="4 9"></line>
+          <text x="${padding.left - 12}" y="${y + 4}" fill="#91a7c8" font-size="11" text-anchor="end">${tickValue}</text>
+        `;
+      }).join("");
+
+      const labeledIds = new Set(
+        [
+          ...[...data].sort((a, b) => b.inversionCOP - a.inversionCOP).slice(0, Math.min(4, data.length)).map(item => item.id),
+          [...data].sort((a, b) => b.latitud - a.latitud)[0].id,
+          [...data].sort((a, b) => a.longitud - b.longitud)[0].id
+        ]
+      );
+
+      const points = data.map(item => {
+        const x = scaleX(item.longitud);
+        const y = scaleY(item.latitud);
+        const r = 5 + (item.inversionCOP / maxInvestment) * 13;
+        const color = COLOR_BY_CATEGORY[item.categoria] || "#26b3ff";
+        const label = labeledIds.has(item.id)
+          ? `<text x="${x}" y="${y - r - 10}" fill="#eff5ff" font-size="11.5" text-anchor="middle">${item.municipio}</text>`
+          : "";
+        return `
+          <g class="geo-point" data-id="${item.id}">
+            <circle cx="${x}" cy="${y}" r="${r + 8}" fill="${color}" opacity="0.10"></circle>
+            <circle cx="${x}" cy="${y}" r="${r}" fill="${color}" opacity="0.88" stroke="rgba(255,255,255,0.52)" stroke-width="1.4"></circle>
+            ${label}
+          </g>
+        `;
+      }).join("");
+
+      const north = [...data].sort((a, b) => b.latitud - a.latitud)[0];
+      const south = [...data].sort((a, b) => a.latitud - b.latitud)[0];
+      const east = [...data].sort((a, b) => b.longitud - a.longitud)[0];
+      const west = [...data].sort((a, b) => a.longitud - b.longitud)[0];
+      const leader = [...data].sort((a, b) => b.inversionCOP - a.inversionCOP)[0];
+
+      target.innerHTML = `
+        <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="geoGlowEnhanced" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0%" stop-color="rgba(38,179,255,0.20)"></stop>
+              <stop offset="100%" stop-color="rgba(62,207,142,0.08)"></stop>
+            </linearGradient>
+          </defs>
+          <rect x="${padding.left}" y="${padding.top}" width="${innerWidth}" height="${innerHeight}" rx="26" fill="url(#geoGlowEnhanced)" stroke="rgba(255,255,255,0.08)"></rect>
+          ${verticalGuides}
+          ${horizontalGuides}
+          <text x="${padding.left}" y="${padding.top - 14}" fill="#a7bbd8" font-size="12">Latitud</text>
+          <text x="${width - padding.right}" y="${height - 14}" fill="#a7bbd8" font-size="12" text-anchor="end">Longitud</text>
+          ${points}
+        </svg>
+      `;
+
+      metaTarget.innerHTML = `
+        <div class="geo-meta-card">
+          <span>Norte / Sur</span>
+          <strong>${north.municipio} / ${south.municipio}</strong>
+          <small>Rango latitudinal: ${minLat.toFixed(2)} a ${maxLat.toFixed(2)}</small>
+        </div>
+        <div class="geo-meta-card">
+          <span>Oeste / Este</span>
+          <strong>${west.municipio} / ${east.municipio}</strong>
+          <small>Rango longitudinal: ${minLon.toFixed(2)} a ${maxLon.toFixed(2)}</small>
+        </div>
+        <div class="geo-meta-card">
+          <span>Mayor referencia</span>
+          <strong>${leader.municipio}</strong>
+          <small>${compactCOP(leader.inversionCOP)} · ${leader.categoria}</small>
+        </div>
+      `;
+
+      target.querySelectorAll(".geo-point").forEach(node => {
+        const item = data.find(entry => String(entry.id) === node.dataset.id);
+        node.addEventListener("mousemove", event => {
+          setTooltip(event, `
+            <strong>${item.municipio}</strong>
+            <span>${item.categoria} · ${item.actividad}</span>
+            <span>Inversión: ${formatCOP(item.inversionCOP)}</span>
+            <span>Lat ${item.latitud} · Lon ${item.longitud}</span>
+          `);
+        });
+        node.addEventListener("mouseleave", clearTooltip);
+      });
+    }
+
+    function renderTimeline(data) {
+      const target = document.getElementById("timelineList");
+      const overview = document.getElementById("timelineOverview");
+      const order = ["Jan 2026", "Feb 2026", "Mar 2026", "Apr 2026", "May 2026", "Jun 2026", "Jul 2026", "Aug 2026", "Sep 2026", "Oct 2026", "Nov 2026", "Dec 2026"];
+
+      const monthDetails = order.map(month => {
+        const items = data
+          .filter(item => item.mesAuditoria === month)
+          .sort((a, b) => a.fechaAuditoria.localeCompare(b.fechaAuditoria));
+        return { month, count: items.length, items };
+      });
+
+      const monthsWithActivity = monthDetails.filter(item => item.count > 0);
+      const peakMonth = [...monthDetails].sort((a, b) => b.count - a.count)[0];
+      const nextAudit = [...data].sort((a, b) => a.fechaAuditoria.localeCompare(b.fechaAuditoria))[0];
+      const lastAudit = [...data].sort((a, b) => b.fechaAuditoria.localeCompare(a.fechaAuditoria))[0];
+      const max = Math.max(...monthDetails.map(item => item.count), 1);
+
+      overview.innerHTML = `
+        <div class="timeline-kpi">
+          <span>Meses activos</span>
+          <strong>${monthsWithActivity.length} de 12</strong>
+        </div>
+        <div class="timeline-kpi">
+          <span>Pico mensual</span>
+          <strong>${shortMonth(peakMonth.month)} · ${peakMonth.count} auditorías</strong>
+        </div>
+        <div class="timeline-kpi">
+          <span>Primera fecha visible</span>
+          <strong>${nextAudit ? new Date(nextAudit.fechaAuditoria + "T00:00:00").toLocaleDateString("es-CO") : "Sin datos"}</strong>
+        </div>
+        <div class="timeline-kpi">
+          <span>ltima fecha visible</span>
+          <strong>${lastAudit ? new Date(lastAudit.fechaAuditoria + "T00:00:00").toLocaleDateString("es-CO") : "Sin datos"}</strong>
+        </div>
+      `;
+
+      target.innerHTML = monthDetails.map(entry => {
+        const percentage = (entry.count / max) * 100;
+        const pills = entry.items.map(item => `
+          <span class="timeline-date-pill">${new Date(item.fechaAuditoria + "T00:00:00").toLocaleDateString("es-CO", { day: "2-digit", month: "short" })}</span>
+        `).join("");
+        return `
+          <div class="timeline-month-card">
+            <div class="timeline-month-head">
+              <strong>${shortMonth(entry.month)}</strong>
+              <span>${entry.count} auditorías</span>
+            </div>
+            <div class="timeline-bar"><i style="width:${percentage}%"></i></div>
+            <div class="timeline-month-dates">${pills || `<span class="timeline-date-pill" style="background:rgba(255,255,255,0.05);border-color:rgba(255,255,255,0.06);color:#91a7c8;">Sin programación</span>`}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderGeoChart(data) {
+      const target = document.getElementById("geoChart");
+      const metaTarget = document.getElementById("geoMetaGrid");
+
+      if (!data.length) {
+        target.classList.remove("leaflet-ready");
+        target.innerHTML = `<div class="geo-empty">No hay coordenadas disponibles para esta seleccin.</div>`;
+        metaTarget.innerHTML = "";
+        if (geoLeafletMap) {
+          geoLeafletMap.remove();
+          geoLeafletMap = null;
+          geoLeafletLayer = null;
+        }
+        return;
+      }
+
+      const north = [...data].sort((a, b) => b.latitud - a.latitud)[0];
+      const south = [...data].sort((a, b) => a.latitud - b.latitud)[0];
+      const east = [...data].sort((a, b) => b.longitud - a.longitud)[0];
+      const west = [...data].sort((a, b) => a.longitud - b.longitud)[0];
+      const leader = [...data].sort((a, b) => b.inversionCOP - a.inversionCOP)[0];
+      const lons = data.map(item => item.longitud);
+      const lats = data.map(item => item.latitud);
+      const minLon = Math.min(...lons);
+      const maxLon = Math.max(...lons);
+      const minLat = Math.min(...lats);
+      const maxLat = Math.max(...lats);
+      const maxInvestment = Math.max(...data.map(item => item.inversionCOP));
+
+      metaTarget.innerHTML = `
+        <div class="geo-meta-card">
+          <span>Norte / Sur</span>
+          <strong>${north.municipio} / ${south.municipio}</strong>
+          <small>Rango latitudinal: ${minLat.toFixed(2)} a ${maxLat.toFixed(2)}</small>
+        </div>
+        <div class="geo-meta-card">
+          <span>Oeste / Este</span>
+          <strong>${west.municipio} / ${east.municipio}</strong>
+          <small>Rango longitudinal: ${minLon.toFixed(2)} a ${maxLon.toFixed(2)}</small>
+        </div>
+        <div class="geo-meta-card">
+          <span>Mayor referencia</span>
+          <strong>${leader.municipio}</strong>
+          <small>${compactCOP(leader.inversionCOP)}  ${leader.categoria}</small>
+        </div>
+      `;
+
+      if (typeof window.L === "undefined") {
+        target.classList.remove("leaflet-ready");
+        target.innerHTML = `
+          <div class="geo-empty">
+            No fue posible cargar el mapa estndar.<br>
+            Esta vista necesita acceso a internet para cargar la base cartogrfica.
+          </div>
+        `;
+        return;
+      }
+
+      target.classList.add("leaflet-ready");
+      target.innerHTML = "";
+
+      if (geoLeafletMap) {
+        geoLeafletMap.remove();
+        geoLeafletMap = null;
+        geoLeafletLayer = null;
+      }
+
+      geoLeafletMap = L.map(target, {
+        zoomControl: true,
+        scrollWheelZoom: false
+      });
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(geoLeafletMap);
+
+      geoLeafletLayer = L.layerGroup().addTo(geoLeafletMap);
+      let selectedMarker = null;
+
+      data.forEach(item => {
+        const isSelected = state.category !== "all" && item.municipio === state.category;
+        const radius = (7 + (item.inversionCOP / maxInvestment) * 12) + (isSelected ? 4 : 0);
+        const color = isSelected ? "#ffd166" : (COLOR_BY_CATEGORY[item.categoria] || "#26b3ff");
+
+        const marker = L.circleMarker([item.latitud, item.longitud], {
+          radius,
+          color: isSelected ? "#fff2b3" : "rgba(255,255,255,0.80)",
+          weight: isSelected ? 2.6 : 1.4,
+          fillColor: color,
+          fillOpacity: isSelected ? 0.95 : 0.75
+        }).addTo(geoLeafletLayer);
+
+        if (isSelected) {
+          selectedMarker = marker;
+        }
+      });
+
+      if (selectedMarker) {
+        geoLeafletMap.setView(selectedMarker.getLatLng(), 11, { animate: false });
+      } else {
+        const bounds = L.latLngBounds(data.map(item => [item.latitud, item.longitud]));
+        geoLeafletMap.fitBounds(bounds.pad(0.18));
+      }
+      clearTooltip();
+    }
+
+    function tableData(data) {
+      if (state.tableMode === "top5") return data.slice(0, 5);
+      if (state.tableMode === "low5") return [...data].sort((a, b) => a.inversionCOP - b.inversionCOP).slice(0, 5);
+      return data;
+    }
+
+    function renderTable(data) {
+      const body = document.getElementById("tableBody");
+      const note = document.getElementById("tableCountNote");
+      const rows = tableData(data);
+      note.textContent = `${rows.length} registros visibles`;
+
+      if (!rows.length) {
+        body.innerHTML = `<tr><td colspan="8">No hay registros que coincidan con los filtros seleccionados.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = rows.map(item => `
+        <tr>
+          <td>${item.id}</td>
+          <td><strong>${item.municipio}</strong></td>
+          <td>${formatCOP(item.inversionCOP)}</td>
+          <td><span class="chip">${item.categoria}</span></td>
+          <td>${item.actividad}</td>
+          <td>${item.latitud.toFixed(4)}</td>
+          <td>${item.longitud.toFixed(4)}</td>
+          <td>${new Date(item.fechaAuditoria + "T00:00:00").toLocaleDateString("es-CO")}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderInsights(data) {
+      const summary = summarize(data);
+      const target = document.getElementById("insightsPanel");
+      const sorted = [...data].sort((a, b) => b.inversionCOP - a.inversionCOP);
+      const top3 = sorted.slice(0, 3);
+      const top3Share = summary.total ? (top3.reduce((sum, item) => sum + item.inversionCOP, 0) / summary.total) * 100 : 0;
+      const catGroups = Object.values(groupByCategory(data)).sort((a, b) => b.count - a.count);
+      const dominantCategory = catGroups[0];
+      const low = summary.min;
+
+      const insightCards = [
+        {
+          title: "Concentración presupuestal",
+          text: summary.top
+            ? `${summary.top.municipio} lidera la muestra con ${compactCOP(summary.top.inversionCOP)}. Los tres municipios con mayor inversión concentran ${top3Share.toFixed(1)}% del total visible.`
+            : "No hay datos activos para esta lectura."
+        },
+        {
+          title: "Perfil municipal dominante",
+          text: dominantCategory
+            ? `La categoría ${dominantCategory.label} es la más frecuente en la vista actual con ${dominantCategory.count} municipios, lo que sugiere una base analítica más cargada hacia municipios de menor categoría administrativa.`
+            : "No disponible."
+        },
+        {
+          title: "Lectura económica",
+          text: summary.leadActivity
+            ? `La actividad con mayor monto agregado es ${summary.leadActivity[0].toLowerCase()} con ${compactCOP(summary.leadActivity[1])}. Esto ayuda a conectar la lectura financiera con la vocación productiva local.`
+            : "No disponible."
+        },
+        {
+          title: "Control interno 2026",
+          text: `La programación de auditorías se distribuye de manera uniforme durante el año, con dos revisiones por mes en la base original, lo que facilita una exposición ordenada del cronograma de seguimiento.`
+        },
+        {
+          title: "Rango de extremos",
+          text: low
+            ? `El menor presupuesto visible corresponde a ${low.municipio} con ${compactCOP(low.inversionCOP)}, contraste útil para explicar brechas dentro del departamento.`
+            : "No disponible."
+        }
+      ];
+
+      target.innerHTML = insightCards.map(card => `
+        <div class="summary-card">
+          <h4>${card.title}</h4>
+          <p>${card.text}</p>
+        </div>
+      `).join("");
+    }
+
+    function renderAll() {
+      const filtered = getFilteredData();
+      renderKPIs(filtered);
+      renderTopBars(filtered);
+      renderCategoryDonut(filtered);
+      renderGeoChart(filtered);
+      renderTimeline(filtered);
+      renderTable(filtered);
+      renderInsights(filtered);
+    }
+
+    function getActiveFilterChips() {
+      const chips = [];
+      if (state.search.trim()) {
+        chips.push(`Búsqueda: ${state.search.trim()}`);
+      }
+      if (state.category !== "all") {
+        chips.push(`Municipio: ${state.category}`);
+      }
+      if (state.activity !== "all") {
+        chips.push(`Actividad: ${state.activity}`);
+      }
+      if (state.sort !== "investment-desc") {
+        const sortOption = [...sortFilter.options].find(option => option.value === state.sort);
+        if (sortOption) {
+          chips.push(`Orden: ${sortOption.textContent}`);
+        }
+      }
+      return chips;
+    }
+
+    function renderActiveFilters() {
+      const chips = getActiveFilterChips();
+      activeFilters.classList.toggle("visible", chips.length > 0);
+      activeFiltersList.innerHTML = chips.map(chip => `
+        <span class="active-filter-chip">${chip}</span>
+      `).join("");
+    }
+
+    function clearAllFilters() {
+      state.search = "";
+      state.category = "all";
+      state.activity = "all";
+      state.sort = "investment-desc";
+      state.tableMode = "all";
+      syncControls();
+      renderAll();
+      renderActiveFilters();
+    }
+
+    function syncControls() {
+      searchInput.value = state.search;
+      categoryFilter.value = state.category;
+      activityFilter.value = state.activity;
+      sortFilter.value = state.sort;
+      refreshCustomSelect(categoryFilter);
+      refreshCustomSelect(activityFilter);
+      refreshCustomSelect(sortFilter);
+      document.querySelectorAll(".table-mode").forEach(button => {
+        button.classList.toggle("active", button.dataset.mode === state.tableMode);
+      });
+      renderActiveFilters();
+    }
+
+    function initEvents() {
+      searchInput.addEventListener("input", event => {
+        state.search = event.target.value;
+        renderAll();
+      });
+
+      categoryFilter.addEventListener("change", event => {
+        state.category = event.target.value;
+        renderAll();
+      });
+
+      activityFilter.addEventListener("change", event => {
+        state.activity = event.target.value;
+        renderAll();
+      });
+
+      sortFilter.addEventListener("change", event => {
+        state.sort = event.target.value;
+        renderAll();
+      });
+
+      resetFilters.addEventListener("click", () => {
+        clearAllFilters();
+      });
+
+      clearActiveFilters.addEventListener("click", () => {
+        clearAllFilters();
+      });
+
+      document.querySelectorAll(".table-mode").forEach(button => {
+        button.addEventListener("click", () => {
+          state.tableMode = button.dataset.mode;
+          syncControls();
+          renderTable(getFilteredData());
+        });
+      });
+
+      document.addEventListener("click", event => {
+        if (!event.target.closest(".custom-select")) {
+          closeAllCustomSelects();
+        }
+      });
+
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+          closeAllCustomSelects();
+        }
+      });
+
+      window.addEventListener("scroll", clearTooltip, { passive: true });
+      window.addEventListener("resize", clearTooltip);
+    }
+
+    fillSelect(categoryFilter, "Todos los municipios", uniqueValues("municipio"));
+    fillSelect(activityFilter, "Todas las actividades", uniqueValues("actividad"));
+    setupCustomSelect(categoryFilter);
+    setupCustomSelect(activityFilter);
+    setupCustomSelect(sortFilter);
+    syncControls();
+    initEvents();
+    renderAll();
+    renderActiveFilters();
+  </script>
+</body>
+</html>
+
